@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+
+# Copia este archivo como deploy.sh (ignorado por git) y completa tus datos de servidor.
+SSH_CMD="ssh -p 2222 -i ~/.ssh/tu-llave-privada.key"
+SERVER="deploy@TU_SERVIDOR_IP"
+LOCAL_DIR="$(cd "$(dirname "$0")" && pwd)"
+REMOTE_DIR="~/registro-expedientes"
+
+echo "→ Sincronizando frontend..."
+rsync -avz --delete -e "$SSH_CMD" "$LOCAL_DIR/frontend/" "$SERVER:$REMOTE_DIR/frontend/"
+
+echo "→ Sincronizando backend..."
+rsync -avz -e "$SSH_CMD" "$LOCAL_DIR/backend/app/" "$SERVER:$REMOTE_DIR/backend/app/"
+rsync -avz -e "$SSH_CMD" "$LOCAL_DIR/backend/scripts/" "$SERVER:$REMOTE_DIR/backend/scripts/"
+rsync -avz -e "$SSH_CMD" "$LOCAL_DIR/backend/migrations/" "$SERVER:$REMOTE_DIR/backend/migrations/"
+rsync -avz -e "$SSH_CMD" "$LOCAL_DIR/backend/requirements.txt" "$LOCAL_DIR/backend/Dockerfile" "$SERVER:$REMOTE_DIR/backend/"
+
+echo "→ Reconstruyendo backend en el VPS..."
+$SSH_CMD "$SERVER" "cd $REMOTE_DIR && docker compose build backend && docker compose up -d backend"
+
+echo "✓ Deploy completo."

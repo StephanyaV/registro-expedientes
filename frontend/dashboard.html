@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro de Expedientes — Panel</title>
+<meta name="description" content="Panel de gestión y seguimiento de expedientes por mes">
+<link rel="stylesheet" href="/static/css/style.css?v=2.3">
+</head>
+<body>
+  <div class="topbar">
+    <h1>Registro de Expedientes</h1>
+
+    <!-- Navegación mensual -->
+    <div class="nav-mes">
+      <button class="btn-nav-mes" id="btn-mes-anterior" title="Mes anterior">&#8249;</button>
+      <span id="label-mes-actual" class="nav-mes-label">Cargando…</span>
+      <button class="btn-nav-mes" id="btn-mes-siguiente" title="Mes siguiente">&#8250;</button>
+    </div>
+
+    <button class="btn-secundario" id="btn-logout">Cerrar sesión</button>
+  </div>
+
+  <div class="contenedor">
+    <!-- Tarjetas de resumen (mes + arrastre) -->
+    <div class="tarjetas" id="tarjetas-resumen"></div>
+
+    <!-- Barra de filtros -->
+    <div class="filtros">
+      <input type="text" id="f-buscar" placeholder="Buscar expediente o asunto…" maxlength="128">
+
+      <!-- Filtro desplegable por mes (últimos 24 meses) -->
+      <select id="f-mes" title="Filtrar por mes"></select>
+
+      <!-- Filtro desplegable por etapa -->
+      <select id="f-etapa-procesal" title="Filtrar por etapa">
+        <option value="">Todas las etapas</option>
+        <option>Inicio</option>
+        <option>En análisis</option>
+        <option>En seguimiento</option>
+        <option>En revisión</option>
+        <option>Resolución</option>
+        <option>Cierre</option>
+        <option>Archivado</option>
+      </select>
+
+      <!-- Búsqueda por carpeta (texto libre) -->
+      <input type="text" id="f-carpeta" placeholder="Carpeta…" maxlength="128">
+
+      <button class="btn-secundario" id="btn-filtrar">Filtrar</button>
+      <button class="btn-primario btn-nuevo" id="btn-nuevo">+ Nuevo expediente</button>
+    </div>
+
+    <!-- Leyenda de colores -->
+    <div class="leyenda">
+      <span class="leyenda-item"><span class="leyenda-color arrastrado"></span>Arrastrado (mes anterior)</span>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Expediente</th>
+          <th>Carpeta</th>
+          <th>Etapa</th>
+          <th>Referencia / Oficio</th>
+          <th>Asunto</th>
+          <th>Estatus</th>
+          <th>Notas</th>
+          <th>Folio</th>
+          <th>Fecha</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tabla-body"></tbody>
+    </table>
+  </div>
+
+  <!-- Modal de alta/edición -->
+  <div class="modal-fondo" id="modal-fondo">
+    <div class="modal">
+      <h2 id="modal-titulo">Nuevo expediente</h2>
+      <div class="error-msg" id="modal-error"></div>
+      <form id="form-expediente" class="form-grid">
+        <input type="hidden" id="e-id">
+
+        <div>
+          <label for="e-numero">Número de expediente</label>
+          <input type="text" id="e-numero" required maxlength="64"
+            placeholder="ej. EXP-001/2026">
+        </div>
+
+        <div>
+          <label for="e-carpeta">Carpeta</label>
+          <input type="text" id="e-carpeta" required maxlength="128"
+            placeholder="ej. general, seguimiento, archivo…">
+        </div>
+
+        <div class="campo-oculto">
+          <label for="e-tipo">Tipo de documento</label>
+          <select id="e-tipo" required>
+            <option value="expediente">Expediente</option>
+            <option value="documento">Documento</option>
+            <option value="oficio">Oficio</option>
+            <option value="otro">Otro</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="e-etapa">Etapa</label>
+          <select id="e-etapa">
+            <option value="">— Sin etapa —</option>
+            <option>Inicio</option>
+            <option>En análisis</option>
+            <option>En seguimiento</option>
+            <option>En revisión</option>
+            <option>Resolución</option>
+            <option>Cierre</option>
+            <option>Archivado</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="e-exh-oficio">Referencia / Oficio <span class="campo-libre">(texto libre)</span></label>
+          <input type="text" id="e-exh-oficio" maxlength="255"
+            placeholder="ej. REF-001/2026">
+        </div>
+
+        <div>
+          <label for="e-asunto">Asunto</label>
+          <input type="text" id="e-asunto" maxlength="500">
+        </div>
+
+        <div>
+          <label for="e-folio">Folio</label>
+          <input type="text" id="e-folio" maxlength="128" placeholder="ej. 001">
+        </div>
+
+        <div>
+          <label for="e-estatus">Estatus</label>
+          <select id="e-estatus" required>
+            <option value="pendiente">Pendiente</option>
+            <option value="en_validacion">En validación</option>
+            <option value="finalizado">Finalizado</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="e-notas">Notas / Comentarios <span class="campo-libre">(opcional)</span></label>
+          <input type="text" id="e-notas" maxlength="500" placeholder="ej. Observaciones adicionales">
+        </div>
+
+        <div>
+          <label for="e-fecha">Fecha del expediente</label>
+          <input type="date" id="e-fecha" required>
+        </div>
+
+        <div class="form-acciones">
+          <button type="button" class="btn-secundario btn-peligro oculto" id="btn-eliminar">Eliminar</button>
+          <button type="button" class="btn-secundario" id="btn-cancelar">Cancelar</button>
+          <button type="submit" class="btn-primario btn-guardar" id="btn-guardar">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js?v=2.3"></script>
+</body>
+</html>

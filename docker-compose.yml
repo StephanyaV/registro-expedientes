@@ -1,0 +1,63 @@
+services:
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: expedientes
+      POSTGRES_USER: expedientes_app
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./backend/init_db.sql:/docker-entrypoint-initdb.d/init_db.sql:ro
+    networks:
+      - red_interna
+    # Postgres NO se expone al host: solo accesible desde red_interna
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U expedientes_app -d expedientes"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: ./backend/.env
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - red_interna
+      - red_publica
+    # Puerto 8000 NO expuesto al host: solo nginx puede alcanzarlo
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
+      # En producción con TLS, descomenta la siguiente línea:
+      # - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      - backend
+    networks:
+      - red_publica
+
+networks:
+  red_interna:
+    internal: true   # Sin salida a Internet — DB y backend aislados
+  red_publica:
+    internal: false
+
+volumes:
+  pg_data:
+
+secrets:
+  db_password:
+    file: ./backend/secrets/db_password.txt
